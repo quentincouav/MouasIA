@@ -16,7 +16,7 @@ POLL_HOURS = float(os.environ.get("MAOUSS_POLL_HOURS", "12"))
 
 
 def clear_cache():
-    get_edges.cache_clear(); get_metrics.cache_clear(); get_graph.cache_clear()
+    get_edges.cache_clear(); get_graph.cache_clear()
 
 def run_update(month, force):
     return run_month(month, force=force, verbose=False)
@@ -45,11 +45,6 @@ def available_months():
 @lru_cache(maxsize=4)
 def get_edges(month):
     return pd.read_csv(os.path.join(month_dir(month), "edges.csv.gz"), keep_default_na=False)
-
-
-@lru_cache(maxsize=4)
-def get_metrics(month):
-    return pd.read_csv(os.path.join(month_dir(month), "metrics.csv"), keep_default_na=False)
 
 
 @lru_cache(maxsize=4)

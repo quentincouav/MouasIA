@@ -10,7 +10,7 @@ def test_run_month_writes_outputs(clickstream_file, data_dir):
     summary = pipeline.run_month("2026-01", local_file=clickstream_file, verbose=False)
 
     out = data_dir / "2026-01"
-    for name in ["edges.csv.gz", "graph.json", "metrics.csv", "summary.json"]:
+    for name in ["edges.csv.gz", "graph.json", "summary.json"]:
         assert (out / name).exists(), name
     assert summary["month"] == "2026-01"
     assert summary["pages_theme"] > 0

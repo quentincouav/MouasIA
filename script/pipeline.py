@@ -60,7 +60,6 @@ def run_month(month: str, local_file: str = None, keep_raw: bool = True,
     os.makedirs(out, exist_ok=True)
     data.to_csv(os.path.join(out, "edges.csv.gz"), index=False)
     save_graph(G, os.path.join(out, "graph.json"))
-    metrics.to_csv(os.path.join(out, "metrics.csv"), index=False)
 
     summary = {
         "month": month,

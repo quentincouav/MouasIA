@@ -18,7 +18,7 @@ DEFAULT_PAGES_FILE = os.environ.get(
     "MAOUSS_PAGES_FILE",
     os.path.join(PROJECT_ROOT, "external", "find_relevant_wiki_pages",
                  "politic_related_pages.json"))
-DEFAULT_MIN_SCORE = float(os.environ.get("MAOUSS_MIN_SCORE", "0.9"))
+DEFAULT_MIN_SCORE = float(os.environ.get("MAOUSS_MIN_SCORE", "0.98"))
 
 _MOIS = "janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre"
 # Pages de dates : le crawler les note haut car elles citent des événements politiques
