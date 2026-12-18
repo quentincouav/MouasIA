@@ -72,9 +72,38 @@ def test_default_pages_without_submodule(monkeypatch, tmp_path):
     assert rp.default_pages() == {}
 
 
+def test_default_pages_explicit_path(monkeypatch, pages_file, tmp_path):
+    # le fichier passé en argument remplace le fichier partagé
+    monkeypatch.setattr(rp, "DEFAULT_PAGES_FILE", str(tmp_path / "absent.json"))
+    monkeypatch.setattr(rp, "SEED_DIR", str(tmp_path / "pas_de_seeds"))
+    assert rp.default_pages(0.9, pages_file) == rp.load_relevant_pages(pages_file, 0.9)
+
+
+def test_default_file_priority(monkeypatch, tmp_path):
+    shared = tmp_path / "general" / "in" / "politic_related_pages.json"
+    monkeypatch.setattr(rp, "SHARED_PAGES_FILE", str(shared))
+    monkeypatch.setattr(rp, "SUBMODULE_PAGES_FILE", "submodule.json")
+    monkeypatch.delenv("MAOUSS_PAGES_FILE", raising=False)
+    # pas de fichier partagé -> submodule
+    assert rp._default_pages_file() == "submodule.json"
+    # fichier partagé présent -> il est prioritaire
+    shared.parent.mkdir(parents=True)
+    shared.write_text("{}", encoding="utf-8")
+    assert rp._default_pages_file() == str(shared)
+    # variable d'environnement -> prioritaire sur tout
+    monkeypatch.setenv("MAOUSS_PAGES_FILE", "env.json")
+    assert rp._default_pages_file() == "env.json"
+
+
+def test_default_pages_explicit_path_missing(tmp_path):
+    # un chemin donné explicitement et absent est une erreur, pas un repli silencieux
+    with pytest.raises(FileNotFoundError):
+        rp.default_pages(0.9, str(tmp_path / "absent.json"))
+
+
 @pytest.mark.skipif(not rp.os.path.exists(rp.DEFAULT_PAGES_FILE),
-                    reason="submodule non initialisé")
-def test_real_submodule_file():
+                    reason="ni fichier partagé, ni submodule")
+def test_real_pages_file():
     pages = rp.default_pages()
     assert len(pages) > 1000
     assert all(0.9 <= s <= 1.0 for s in pages.values())

@@ -1,0 +1,87 @@
+repo: https://github.com/quentincouav/MouasIA
+members:
+  - kenan.ugurlu
+  - noah.nyounae
+  - quentin.couavoux
+  - esteban.nassiet-darriba
+
+description: "Graphe de navigation entre pages politiques à partir du clickstream Wikipédia FR, analysé par GNN (GCN + Louvain, GAT). Lancement : load() de src/load/pipeline2/load.py (ou uv run src/load/pipeline2/load.py --month AAAA-MM). Les GNN demandent torch et torch_geometric ; sans eux, passer gnn=False (--no-gnn)."
+
+params:
+  - name: month
+    type: str | None
+    desc: "Mois à analyser, au format AAAA-MM (défaut None : dernier mois publié par Wikimedia)"
+  - name: min_score
+    type: float
+    desc: "Score minimal d'une page de politic_related_pages pour entrer dans le graphe (défaut 0.98)"
+  - name: force
+    type: bool
+    desc: "Refaire un mois déjà traité (défaut False)"
+  - name: gnn
+    type: bool
+    desc: "Lancer aussi les GNN après la construction du graphe (défaut True)"
+
+in:
+  - name: clickstream
+    desc: "Clickstream Wikipédia FR du mois. Défaut None : téléchargé automatiquement à ce chemin"
+    fileType: tsv.gz
+    filePath: "data/pipeline-2/in/clickstream-frwiki-[YYYY-MM].tsv.gz"
+    format: "prev\tcurr\ttype\tn (sans en-tête)"
+  - name: politic_related_pages
+    desc: "Pages politiques trouvées par le crawler find_relevant_wiki_pages, avec leur score de pertinence. Défaut None : ce fichier partagé"
+    fileType: json
+    filePath: "data/general/in/politic_related_pages.json"
+    format: '{"politic_related_pages": {"[TITRE_OU_URL_ARTICLE]": [SCORE]}}'
+  - name: seed_pages
+    desc: "Pages de départ du crawler find_relevant_wiki_pages (candidats, pages générales), ajoutées avec un score de 1. Certaines manquent dans politic_related_pages (ex. Éric_Zemmour). Défaut None : ce dossier"
+    fileType: csv
+    filePath: "data/pipeline-2/in/seed_pages/[NOM].csv"
+    format: "séparateur ; avec une colonne Url (URL Wikipédia de la page) ; les lignes Type=Unrelated, les catégories et les portails sont ignorés"
+
+out:
+  - title: "Transitions entre pages politiques"
+    fileType: csv.gz
+    filePath: "data/pipeline-2/out/processed/[YYYY-MM]/edges.csv.gz"
+    format: "prev,curr,type,n"
+  - title: "Graphe de navigation (node-link networkx, à charger avec load_graph)"
+    fileType: json
+    filePath: "data/pipeline-2/out/processed/[YYYY-MM]/graph.json"
+    format: "networkx node-link ; nœuds = pages (theme, in_theme, pertinence, entrees_[SOURCE]), arêtes prev -> curr (n, type)"
+  - title: "Résumé du graphe du mois"
+    fileType: json
+    filePath: "data/pipeline-2/out/processed/[YYYY-MM]/summary.json"
+    format: '{"month": "[YYYY-MM]", "processed_at": "[DATE]", "rows": XX, "nodes": XX, "edges": XX, "pages_theme": XX, "perimetre": {"pages_crawler": XX, "score_min": XX}, "pages_par_theme": {"[THEME]": XX}, "top10": [{"page": "[PAGE]", "theme": "[THEME]", "pagerank": XX}]}'
+  - title: "Historique de tous les mois"
+    fileType: csv
+    filePath: "data/pipeline-2/out/processed/history.csv"
+    format: "month,page,theme,rang,pagerank,clics_entrants,entrees_externes,audience_estimee,pertinence"
+  - title: "Pages similaires (GCN)"
+    fileType: csv
+    filePath: "data/pipeline-2/out/gold/[YYYY-MM]/gnn_similar_pages.csv"
+    format: "month,page,similar_page,rank,cosine"
+  - title: "Communautés de navigation (GCN + Louvain)"
+    fileType: csv
+    filePath: "data/pipeline-2/out/gold/[YYYY-MM]/gnn_communities.csv"
+    format: "month,page,community_id,community_size"
+  - title: "Influence des pages (GAT)"
+    fileType: csv
+    filePath: "data/pipeline-2/out/gold/[YYYY-MM]/gnn_page_influence.csv"
+    format: "month,page,influence_score,outgoing_transitions,outgoing_clicks"
+  - title: "Transitions importantes (GAT)"
+    fileType: csv
+    filePath: "data/pipeline-2/out/gold/[YYYY-MM]/gnn_transitions.csv"
+    format: "month,source,target,clicks,attention,importance"
+  - title: "Qualité des modèles"
+    fileType: json
+    filePath: "data/pipeline-2/out/gold/[YYYY-MM]/gnn_summary.json"
+    format: '{"month": "[YYYY-MM]", "nodes": XX, "edges": XX, "gcn": {"val_auc": XX, "test_auc": XX, "epochs": XX}, "gat": {"final_loss": XX, "epochs": XX}, "communities": XX}'
+
+api:
+  - name: load_graph
+    in:
+      - name: path
+        type: str
+        desc: "Chemin du graph.json d'un mois (data/pipeline-2/out/processed/[YYYY-MM]/graph.json)"
+    out:
+      type: networkx.DiGraph
+      desc: "Graphe de navigation du mois. Nœuds = pages (attributs theme, in_theme, pertinence, entrees_[SOURCE]), arêtes prev -> curr (attributs n = nombre de clics, type). Lève FileNotFoundError si path n'existe pas."

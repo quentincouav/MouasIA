@@ -226,6 +226,13 @@ def save_graph(G: nx.DiGraph, path: str):
 
 
 def load_graph(path: str) -> nx.DiGraph:
+    """
+    Charge un graphe sauvé par save_graph (data/pipeline-2/out/processed/<mois>/graph.json).
+
+    path : chemin du fichier JSON au format node-link de networkx.
+    Retour : nx.DiGraph ; nœuds = pages (attributs theme, in_theme, pertinence,
+    entrees_<source>), arêtes prev -> curr (attributs n = nombre de clics, type).
+    """
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     try:

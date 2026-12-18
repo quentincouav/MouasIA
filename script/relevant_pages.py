@@ -12,12 +12,28 @@ import os
 import re
 from urllib.parse import unquote
 
-from extrate import PROJECT_ROOT
+from extrate import DATA_DIR, PROJECT_ROOT
 
-DEFAULT_PAGES_FILE = os.environ.get(
-    "MAOUSS_PAGES_FILE",
-    os.path.join(PROJECT_ROOT, "external", "find_relevant_wiki_pages",
-                 "politic_related_pages.json"))
+SUBMODULE_DIR = os.path.join(PROJECT_ROOT, "external", "find_relevant_wiki_pages")
+# Fichier partagé de la plateforme (data/general/in/), sinon copie du submodule
+SHARED_PAGES_FILE = os.path.join(DATA_DIR, "general", "in", "politic_related_pages.json")
+SUBMODULE_PAGES_FILE = os.path.join(SUBMODULE_DIR, "politic_related_pages.json")
+# Pages de départ du crawler (CSV) : data/pipeline-2/in/seed_pages/ (plateforme),
+# sinon dossier data/ du submodule
+SHARED_SEED_DIR = os.path.join(DATA_DIR, "pipeline-2", "in", "seed_pages")
+SUBMODULE_SEED_DIR = os.path.join(SUBMODULE_DIR, "data")
+SEED_DIR = SHARED_SEED_DIR if os.path.isdir(SHARED_SEED_DIR) else SUBMODULE_SEED_DIR
+
+
+def _default_pages_file() -> str:
+    if os.environ.get("MAOUSS_PAGES_FILE"):
+        return os.environ["MAOUSS_PAGES_FILE"]
+    if os.path.exists(SHARED_PAGES_FILE):
+        return SHARED_PAGES_FILE
+    return SUBMODULE_PAGES_FILE
+
+
+DEFAULT_PAGES_FILE = _default_pages_file()
 DEFAULT_MIN_SCORE = float(os.environ.get("MAOUSS_MIN_SCORE", "0.98"))
 
 _MOIS = "janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre"
@@ -85,12 +101,27 @@ def load_seed_pages(data_dir: str) -> dict:
     return pages
 
 
-def default_pages(min_score: float = DEFAULT_MIN_SCORE) -> dict:
-    """Liste du submodule + ses pages de départ, ou {} (mots-clés seuls) s'il n'est pas initialisé."""
-    if not os.path.exists(DEFAULT_PAGES_FILE):
-        print(f"[pages] {DEFAULT_PAGES_FILE} absent (git submodule update --init ?) "
-              "-> filtrage par mots-clés seulement")
-        return {}
-    pages = load_relevant_pages(DEFAULT_PAGES_FILE, min_score)
-    pages.update(load_seed_pages(os.path.join(os.path.dirname(DEFAULT_PAGES_FILE), "data")))
+def default_pages(min_score: float = DEFAULT_MIN_SCORE, path: str = None,
+                  seed_dir: str = None) -> dict:
+    """
+    Pages politiques {titre: score} lues dans `path`, plus les pages de départ du
+    crawler lues dans `seed_dir` (score 1.0).
+    Défaut de `path` : $MAOUSS_PAGES_FILE, sinon le fichier partagé
+    data/general/in/politic_related_pages.json, sinon la copie du submodule.
+    Défaut de `seed_dir` : data/pipeline-2/in/seed_pages/, sinon data/ du submodule.
+    Renvoie {} (mots-clés seuls) si le fichier par défaut est absent ; un `path`
+    ou un `seed_dir` donné explicitement et introuvable lève FileNotFoundError.
+    """
+    if seed_dir is not None and not os.path.isdir(seed_dir):
+        raise FileNotFoundError(seed_dir)
+    if path is None:
+        path = DEFAULT_PAGES_FILE
+        if not os.path.exists(path):
+            print(f"[pages] {path} absent (ni {SHARED_PAGES_FILE}, ni submodule) "
+                  "-> filtrage par mots-clés seulement")
+            return {}
+    seed_dir = seed_dir or SEED_DIR
+    print(f"[pages] {path} + pages de départ de {seed_dir}")
+    pages = load_relevant_pages(path, min_score)
+    pages.update(load_seed_pages(seed_dir))
     return pages
