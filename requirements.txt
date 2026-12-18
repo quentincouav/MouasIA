@@ -3,5 +3,5 @@ uvicorn>=0.30
 pandas>=2.3.3
 networkx>=3.5
 scipy>=1.16
-torch>=2.4
+torch>=2.4,<2.16  # 2.16 a retiré torch.jit.script, utilisé par torch_geometric 2.8
 torch_geometric>=2.5

@@ -12,7 +12,7 @@ Le format des fichiers produits est décrit dans [docs/schema.md](docs/schema.md
 ## Installation
 
 ```bash
-git clone --recurse-submodules <url du dépôt>
+git clone --recurse-submodules git@github.com:quentincouav/MouasIA.git
 cd MouasIA
 python3 -m venv .venv
 source .venv/bin/activate
@@ -30,7 +30,27 @@ git submodule update --init
 
 ## Utilisation
 
+Les fichiers suivent l'arborescence de la plateforme commune, décrite dans [schemes/pipeline-2.yaml](schemes/pipeline-2.yaml) :
 
+```text
+data/
+├── general/in/politic_related_pages.json   # liste partagée des pages politiques
+└── pipeline-2/
+    ├── in/                                 # dumps clickstream
+    └── out/
+        ├── processed/<mois>/               # graphe du mois
+        └── gold/<mois>/                    # résultats GNN
+```
+
+Tout d'un coup (graphe puis GNN), comme sur la plateforme :
+
+```bash
+python script/load.py --month 2026-09
+python script/load.py --month 2026-09 --politic-related-pages chemin/politic_related_pages.json
+python script/load.py --month 2026-09 --no-gnn      # sans torch
+```
+
+Ou étape par étape :
 
 ### 1. Construire le graphe d'un mois
 
@@ -38,8 +58,8 @@ git submodule update --init
 python script/pipeline.py --month 2026-09
 ```
 
-- télécharge le clickstream du mois dans `data/raw/` (une seule fois, ≈ 50 Mo) ;
-- écrit le graphe et les indicateurs dans `data/processed/2026-09/`.
+- télécharge le clickstream du mois dans `data/pipeline-2/in/` (une seule fois, ≈ 50 Mo) ;
+- écrit le graphe et les indicateurs dans `data/pipeline-2/out/processed/2026-09/`.
 
 Autres options :
 
@@ -47,6 +67,7 @@ Autres options :
 python script/pipeline.py                            # dernier mois publié par Wikimedia
 python script/pipeline.py --from 2026-09 --to 2026-11  # plusieurs mois d'un coup
 python script/pipeline.py --month 2026-09 --force    # refaire un mois déjà traité
+python script/pipeline.py --month 2026-09 --politic-related-pages chemin/politic_related_pages.json  # autre liste que data/general/in/
 ```
 
 ### 2. Lancer les GNN
@@ -55,7 +76,7 @@ python script/pipeline.py --month 2026-09 --force    # refaire un mois déjà tr
 python script/gnn.py --month 2026-09
 ```
 
-Durée : environ 1 min 30 sur CPU. Les résultats arrivent dans `data/gold/2026-09/` :
+Durée : environ 1 min 30 sur CPU. Les résultats arrivent dans `data/pipeline-2/out/gold/2026-09/` :
 
 | fichier | contenu |
 |---|---|
@@ -90,4 +111,14 @@ L'API vérifie toutes les 12 h si un nouveau mois est publié, et le traite auto
 ```bash
 python -m pytest
 ```
+
+`tests/test_scheme.py` vérifie que [schemes/pipeline-2.yaml](schemes/pipeline-2.yaml) décrit bien ce que fait le code. Après un changement de chemin, de colonne ou d'argument, mettre le YAML à jour.
+
+## Livrer sur la plateforme commune
+
+```bash
+python tools/export_platform.py
+```
+
+Cette commande prépare `platform_export/` (ignoré par git) avec tout ce qu'il faut copier dans le dépôt Maouss_Promo_2027 : `schemes/`, `src/exec_load/pipeline2/`, `src/load/pipeline2/`, `data/pipeline-2/in/seed_pages/` et `tests/pipeline2/`. Les étapes sont dans `platform_export/A_LIRE.md`. Le code n'est pas réécrit pour la plateforme : il détecte s'il tourne dans `src/exec_load/pipeline2/` ou dans `script/`.
 

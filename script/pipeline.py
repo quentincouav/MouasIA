@@ -5,12 +5,11 @@ from datetime import datetime
 
 import pandas as pd
 
-from extrate import (DATA_DIR, download_clickstream, info_data, latest_available_month,
+from extrate import (PROCESSED_DIR, download_clickstream, info_data, latest_available_month,
                      months_between, read_data)
 from graph import THEMES, create_graph, graph_info, graph_metrics, save_graph, theme_mask
-from relevant_pages import DEFAULT_MIN_SCORE, default_pages
+from relevant_pages import DEFAULT_MIN_SCORE, DEFAULT_PAGES_FILE, default_pages
 
-PROCESSED_DIR = os.path.join(DATA_DIR, "processed")
 HISTORY_FILE = os.path.join(PROCESSED_DIR, "history.csv")
 
 
@@ -35,15 +34,20 @@ def update_history(month: str, metrics: pd.DataFrame):
 
 def run_month(month: str, local_file: str = None, keep_raw: bool = True,
               force: bool = False, themes=THEMES, verbose: bool = True,
-              pages: dict = None, min_score: float = DEFAULT_MIN_SCORE) -> dict:
-    """pages : {titre: score} à ajouter aux mots-clés (défaut : liste du submodule)."""
+              pages: dict = None, min_score: float = DEFAULT_MIN_SCORE,
+              pages_file: str = None, seed_dir: str = None) -> dict:
+    """
+    pages : {titre: score} à ajouter aux mots-clés. Si None, lu dans pages_file
+    (politic_related_pages.json) et seed_dir (pages de départ du crawler), avec
+    les défauts de relevant_pages.default_pages.
+    """
     if is_processed(month) and not force:
         print(f"[pipeline] {month} déjà traité (utiliser --force pour refaire)")
         with open(os.path.join(month_dir(month), "summary.json"), encoding="utf-8") as f:
             return json.load(f)
 
     if pages is None:
-        pages = default_pages(min_score)
+        pages = default_pages(min_score, pages_file, seed_dir)
 
     path = local_file or download_clickstream(month)
 
@@ -96,6 +100,11 @@ def main():
     p.add_argument("--no-keep-raw", action="store_true", help="supprimer le dump après traitement")
     p.add_argument("--min-score", type=float, default=DEFAULT_MIN_SCORE,
                    help="score minimal des pages du crawler (défaut : %(default)s)")
+    p.add_argument("--politic-related-pages", "--pages-file", dest="pages_file", default=None,
+                   help="fichier politic_related_pages.json à utiliser "
+                        f"(défaut : fichier partagé {DEFAULT_PAGES_FILE})")
+    p.add_argument("--seed-pages", dest="seed_dir", default=None,
+                   help="dossier des pages de départ du crawler (CSV avec une colonne Url)")
     p.add_argument("--quiet", action="store_true")
     args = p.parse_args()
 
@@ -108,7 +117,7 @@ def main():
     else:
         months = [latest_available_month()]
 
-    pages = default_pages(args.min_score)  # chargée une fois pour tous les mois
+    pages = default_pages(args.min_score, args.pages_file, args.seed_dir)  # chargée une fois pour tous les mois
     for m in months:
         try:
             run_month(m, local_file=args.local, keep_raw=not args.no_keep_raw,

@@ -4,8 +4,8 @@ GNN sur le graphe de navigation d'un mois (code repris de GNN_code.ipynb).
 - GCN : un embedding par page -> pages similaires + communautés de navigation
 - GAT : attention sur les transitions -> influence des pages + transitions importantes
 
-Lit   data/processed/<mois>/graph.json   (produit par pipeline.py)
-Écrit data/gold/<mois>/gnn_*.csv + gnn_summary.json   (format : docs/schema.md)
+Lit   data/pipeline-2/out/processed/<mois>/graph.json   (produit par pipeline.py)
+Écrit data/pipeline-2/out/gold/<mois>/gnn_*.csv + gnn_summary.json   (format : schemes/pipeline-2.yaml)
 
 Usage :
     python script/gnn.py --month 2026-09
@@ -27,11 +27,9 @@ import torch.nn.functional as F
 from torch_geometric.nn import GATv2Conv, GCNConv
 from torch_geometric.utils import negative_sampling
 
-from extrate import DATA_DIR
+from extrate import GOLD_DIR
 from graph import load_graph
 from pipeline import PROCESSED_DIR, month_dir
-
-GOLD_DIR = os.path.join(DATA_DIR, "gold")
 
 GCN_EPOCHS = 500
 GAT_EPOCHS = 100
@@ -352,7 +350,7 @@ def run_gnn(month, verbose=True):
 
 
 def latest_processed_month():
-    """Dernier mois traité par pipeline.py (écrit dans data/processed/latest.txt)."""
+    """Dernier mois traité par pipeline.py (écrit dans data/pipeline-2/out/processed/latest.txt)."""
     path = os.path.join(PROCESSED_DIR, "latest.txt")
     if not os.path.exists(path):
         raise FileNotFoundError("Aucun mois traité : lancer d'abord `python script/pipeline.py`")

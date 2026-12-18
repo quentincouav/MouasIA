@@ -9,9 +9,25 @@ import pandas as pd
 
 BASE_URL = "https://dumps.wikimedia.org/other/clickstream"
 WIKI = "frwiki"
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CODE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Le même code tourne à deux endroits :
+#   - plateforme commune Maouss_Promo_2027 : <racine>/src/exec_load/pipeline2/
+#   - dépôt du groupe : <racine>/script/
+ON_PLATFORM = os.path.normpath(CODE_DIR).split(os.sep)[-3:] == ["src", "exec_load", "pipeline2"]
+PROJECT_ROOT = (os.path.dirname(os.path.dirname(os.path.dirname(CODE_DIR))) if ON_PLATFORM
+                else os.path.dirname(CODE_DIR))
+# Dans les deux cas, <racine>/data/ suit l'arborescence de la plateforme
+# (schemes/pipeline-2.yaml) :
+#   data/general/in/       entrées partagées entre pipelines
+#   data/pipeline-2/in/    dumps clickstream, pages de départ du crawler
+#   data/pipeline-2/out/   processed/ (graphes) et gold/ (résultats GNN)
+# MAOUSS_DATA_DIR remplace <racine>/data/ (tests, autre emplacement).
 DATA_DIR = os.environ.get("MAOUSS_DATA_DIR", os.path.join(PROJECT_ROOT, "data"))
-RAW_DIR = os.path.join(DATA_DIR, "raw")
+PIPELINE_DIR = os.path.join(DATA_DIR, "pipeline-2")
+RAW_DIR = os.path.join(PIPELINE_DIR, "in")
+OUT_DIR = os.path.join(PIPELINE_DIR, "out")
+PROCESSED_DIR = os.path.join(OUT_DIR, "processed")
+GOLD_DIR = os.path.join(OUT_DIR, "gold")
 COLUMNS = ["prev", "curr", "type", "n"]
 
 # Wikimedia renvoie 403 au User-Agent par défaut de urllib
@@ -78,11 +94,16 @@ def latest_available_month(wiki: str = WIKI, max_back: int = 6) -> str:
     raise RuntimeError(f"Aucun dump {wiki} trouvé sur les {max_back} derniers mois")
 
 
+def clickstream_path(month: str, wiki: str = WIKI, raw_dir: str = RAW_DIR) -> str:
+    """Chemin local du dump d'un mois (data/pipeline-2/in/clickstream-frwiki-AAAA-MM.tsv.gz)."""
+    return os.path.join(raw_dir, f"clickstream-{wiki}-{month}.tsv.gz")
+
+
 def download_clickstream(month: str, wiki: str = WIKI, raw_dir: str = RAW_DIR,
                          force: bool = False) -> str:
     """Télécharge le dump et renvoie son chemin local."""
     os.makedirs(raw_dir, exist_ok=True)
-    path = os.path.join(raw_dir, f"clickstream-{wiki}-{month}.tsv.gz")
+    path = clickstream_path(month, wiki, raw_dir)
     if os.path.exists(path) and not force:
         print(f"[extraction] déjà présent : {path}")
         return path
