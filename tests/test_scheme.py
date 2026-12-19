@@ -44,10 +44,11 @@ def test_scheme_has_no_todo():
 
 
 def test_load_arguments_match_scheme():
-    # convention de la plateforme : in.name et params.name = arguments de load()
-    args = inspect.signature(load_module.load).parameters
-    for name in list(INS) + [p["name"] for p in SCHEME["params"]]:
-        assert name in args, name
+    # convention de la plateforme : arguments de load() = bloc in puis bloc params du YAML,
+    # dans cet ordre, et toujours passés par nom
+    params = inspect.signature(load_module.load).parameters
+    assert list(params) == list(INS) + [p["name"] for p in SCHEME["params"]]
+    assert all(p.kind is inspect.Parameter.KEYWORD_ONLY for p in params.values())
 
 
 def test_input_paths():
@@ -92,8 +93,8 @@ def platform(tmp_path, monkeypatch, clickstream_file):
     seeds.mkdir(parents=True)
     (seeds / "pages.csv").write_text("ID;Url;Type\n0;https://fr.wikipedia.org/wiki/Jordan_Bardella;Candidate\n",
                                      encoding="utf-8")
-    result = load_module.load(MONTH, clickstream=clickstream_file,
-                              politic_related_pages=str(pages), seed_pages=str(seeds), gnn=False)
+    result = load_module.load(clickstream=clickstream_file, politic_related_pages=str(pages),
+                              seed_pages=str(seeds), month=MONTH, gnn=False)
     assert result["pipeline"]["perimetre"]["pages_crawler"] == 2  # Brigitte_Macron + Jordan_Bardella
     assert result["gnn"] is None
     return tmp_path

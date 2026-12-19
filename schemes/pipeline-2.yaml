@@ -5,7 +5,7 @@ members:
   - quentin.couavoux
   - esteban.nassiet-darriba
 
-description: "Graphe de navigation entre pages politiques à partir du clickstream Wikipédia FR, analysé par GNN (GCN + Louvain, GAT). Lancement : load() de src/load/pipeline2/load.py (ou uv run src/load/pipeline2/load.py --month AAAA-MM). Les GNN demandent torch et torch_geometric ; sans eux, passer gnn=False (--no-gnn)."
+description: "Graphe de navigation entre pages politiques à partir du clickstream Wikipédia FR, analysé par GNN (GCN + Louvain, GAT). Lancement : load() de src/load/pipeline2/load.py, paramètres nommés (ou uv run --group pipeline2-gnn src/load/pipeline2/load.py --month AAAA-MM). Dépendances : groupe uv pipeline2 (graphe), pipeline2-gnn (graphe + torch, torch_geometric) ; sans les GNN, passer gnn=False (--no-gnn)."
 
 params:
   - name: month

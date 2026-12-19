@@ -4,7 +4,7 @@ La référence est [schemes/pipeline-2.yaml](../schemes/pipeline-2.yaml), le fic
 
 ## Lancement
 
-`load()` de `script/load.py`, ou `python script/load.py --month AAAA-MM`. Ses arguments portent les noms des entrées et paramètres ci-dessous : `month`, `clickstream`, `politic_related_pages`, `seed_pages`, `min_score`, `force`, `gnn`. Sur la plateforme, ce fichier est `src/load/pipeline2/load.py` et le code est dans `src/exec_load/pipeline2/` ; le code détecte où il tourne et utilise dans les deux cas le `data/` à la racine du dépôt.
+`load()` de `script/load.py`, ou `python script/load.py --month AAAA-MM`. Ses arguments portent les noms des entrées puis des paramètres du YAML, dans cet ordre, et se passent toujours par nom : `load(*, clickstream, politic_related_pages, seed_pages, month, min_score, force, gnn)`, par exemple `load(month="2026-09")`. Sur la plateforme, ce fichier est `src/load/pipeline2/load.py` et le code est dans `src/exec_load/pipeline2/` ; le code détecte où il tourne et utilise dans les deux cas le `data/` à la racine du dépôt.
 
 ## Entrée
 

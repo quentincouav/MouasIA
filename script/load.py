@@ -8,7 +8,8 @@ Le même fichier sert à deux endroits :
     dépôt du groupe    : script/load.py              (code dans script/)
 
 Usage, depuis la racine du dépôt :
-    uv run src/load/pipeline2/load.py --month 2026-09              (plateforme)
+    uv run src/load/pipeline2/load.py --month 2026-09 --no-gnn     (plateforme, sans GNN)
+    uv run --group pipeline2-gnn src/load/pipeline2/load.py --month 2026-09   (avec GNN)
     python script/load.py --month 2026-09                          (dépôt du groupe)
     ... --month 2026-09 --politic-related-pages chemin/politic_related_pages.json
     ... --month 2026-09 --clickstream chemin/clickstream-frwiki-2026-09.tsv.gz --no-gnn
@@ -16,7 +17,7 @@ Usage, depuis la racine du dépôt :
 En Python (importer ce module ne lance rien) :
     import sys; sys.path.insert(0, "src/load/pipeline2")
     from load import load, load_graph
-    load("2026-09")
+    load(month="2026-09")            # paramètres toujours nommés
 """
 import argparse
 import json
@@ -39,9 +40,15 @@ from relevant_pages import DEFAULT_MIN_SCORE  # noqa: E402
 __all__ = ["GOLD_DIR", "PROCESSED_DIR", "load", "load_graph"]
 
 
-def load(month: str | None = None, clickstream: str | None = None,
-         politic_related_pages: str | None = None, seed_pages: str | None = None,
-         min_score: float = DEFAULT_MIN_SCORE, force: bool = False,
+def load(*,
+         # bloc `in` du YAML
+         clickstream: str | None = None,
+         politic_related_pages: str | None = None,
+         seed_pages: str | None = None,
+         # bloc `params` du YAML
+         month: str | None = None,
+         min_score: float = DEFAULT_MIN_SCORE,
+         force: bool = False,
          gnn: bool = True) -> dict:
     """
     Construit le graphe de navigation d'un mois puis lance les GNN.
@@ -89,8 +96,9 @@ def main():
     args = p.parse_args()
     if args.clickstream and not args.month:
         p.error("--clickstream nécessite --month")
-    load(args.month, args.clickstream, args.politic_related_pages, args.seed_pages,
-         args.min_score, args.force, gnn=not args.no_gnn)
+    load(clickstream=args.clickstream, politic_related_pages=args.politic_related_pages,
+         seed_pages=args.seed_pages, month=args.month, min_score=args.min_score,
+         force=args.force, gnn=not args.no_gnn)
 
 
 if __name__ == "__main__":

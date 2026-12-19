@@ -7,8 +7,8 @@ Dépôt du groupe : <https://github.com/quentincouav/MouasIA>.
 
 ## Prérequis
 
-- `pandas`, `networkx`, `scipy` pour le graphe ;
-- `torch` et `torch_geometric` pour les GNN. Sans eux, lancer avec `--no-gnn` (en Python, `gnn=False`) ;
+- groupe uv `pipeline2` (`pandas`, `networkx`, `scipy`) pour le graphe, installé par défaut ;
+- groupe uv `pipeline2-gnn` (en plus : `torch`, `torch_geometric`) pour les GNN : `uv sync --group pipeline2-gnn`. Sans lui, lancer avec `--no-gnn` (en Python, `gnn=False`) ;
 - un accès réseau à dumps.wikimedia.org, si le dump du mois n'est pas déjà dans `data/pipeline-2/in/` (≈ 50 Mo par mois).
 
 ## Fichiers
@@ -27,11 +27,11 @@ Dépôt du groupe : <https://github.com/quentincouav/MouasIA>.
 ## Lancer, depuis la racine du dépôt
 
 ```bash
-uv run src/load/pipeline2/load.py --month 2026-09            # graphe + GNN
-uv run src/load/pipeline2/load.py --month 2026-09 --no-gnn   # graphe seul
-uv run src/load/pipeline2/load.py                            # dernier mois publié par Wikimedia
-uv run src/load/pipeline2/load.py --month 2026-09 --force    # refaire un mois déjà traité
-uv run pytest tests/pipeline2                                # tests hors ligne
+uv run --group pipeline2-gnn src/load/pipeline2/load.py --month 2026-09   # graphe + GNN
+uv run src/load/pipeline2/load.py --month 2026-09 --no-gnn                # graphe seul
+uv run src/load/pipeline2/load.py --no-gnn                                # dernier mois publié par Wikimedia
+uv run src/load/pipeline2/load.py --month 2026-09 --no-gnn --force        # refaire un mois déjà traité
+uv run --group pipeline2-gnn pytest tests/pipeline2                       # tests hors ligne (GNN compris)
 ```
 
 En Python, importer `load` ne lance rien :
@@ -41,10 +41,10 @@ import sys
 sys.path.insert(0, "src/load/pipeline2")
 from load import PROCESSED_DIR, load, load_graph
 
-load("2026-09", gnn=False)
+load(month="2026-09", gnn=False)
 G = load_graph(f"{PROCESSED_DIR}/2026-09/graph.json")
 ```
 
-`load(month, clickstream, politic_related_pages, seed_pages, min_score, force, gnn)` : les fichiers d'entrée ont pour défaut ceux de `data/` ci-dessus. Un mois déjà traité n'est pas recalculé, sauf avec `force=True`.
+`load(*, clickstream, politic_related_pages, seed_pages, month, min_score, force, gnn)` : les entrées (bloc `in` du YAML) puis les paramètres (bloc `params`), toujours passés par nom. Les fichiers d'entrée ont pour défaut ceux de `data/` ci-dessus. Un mois déjà traité n'est pas recalculé, sauf avec `force=True`.
 
 Le code cherche `data/` à la racine du dépôt. La variable d'environnement `MAOUSS_DATA_DIR` permet d'en utiliser un autre.
